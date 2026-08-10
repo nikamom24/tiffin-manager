@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiffin Manager</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#f6f7fb;color:#172033}
+header{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.logo{font-weight:900;font-size:20px;color:#5b4ce2}.select{border:1px solid #ddd;border-radius:10px;padding:9px;background:#fff}
+.layout{display:flex;min-height:calc(100vh - 64px)}aside{width:220px;background:#fff;border-right:1px solid #e5e7eb;padding:14px}.nav{width:100%;padding:11px;border:0;background:transparent;text-align:left;border-radius:9px;margin-bottom:5px;cursor:pointer}.nav.active,.nav:hover{background:#efedff;color:#5144c7;font-weight:700}main{padding:22px;max-width:1250px;width:100%;margin:auto}
+.page{display:none}.page.active{display:block}.title{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:16px}.title h1{margin:0}.muted{color:#6b7280;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.card,.panel{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:17px;box-shadow:0 5px 20px #1720330b}.metric{font-size:27px;font-weight:850;margin-top:6px}
+.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}.primary{background:#6255e8;color:white}.secondary{background:#eef0f4}.danger{background:#fff0f0;color:#b42318}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px;border-bottom:1px solid #edf0f3;font-size:14px}th{font-size:11px;color:#667085;text-transform:uppercase}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dow{font-size:11px;color:#667085;font-weight:800;padding:5px}.day{background:white;border:1px solid #e5e7eb;border-radius:10px;min-height:88px;padding:7px;cursor:pointer}.day:hover{border-color:#aaa2ff}.day.sel{outline:2px solid #6255e8}.meal{font-size:11px;margin-top:6px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.controls input,.controls select{border:1px solid #ddd;border-radius:9px;padding:9px;background:white}
+.notice{padding:11px 13px;border-radius:10px;background:#f1f0ff;color:#4b40a9;margin:12px 0}.total{font-size:28px;font-weight:900}
+@media(max-width:800px){.layout{display:block}aside{width:100%;overflow:auto;border-right:0;border-bottom:1px solid #e5e7eb}.nav{width:auto;display:inline-block}.cards{grid-template-columns:1fr 1fr}main{padding:14px}.calendar{gap:3px}.day{min-height:70px;padding:5px;font-size:12px}}
+</style></head>
+<body>
+<header><div class="logo">🍱 Tiffin Manager</div><div class="controls"><span id="roleText" class="muted"></span><select id="user" class="select"></select></div></header>
+<div class="layout"><aside>
+<button class="nav active" data-page="dashboard">📊 Dashboard</button>
+<button class="nav" data-page="calendar">📅 My Calendar</button>
+<button class="nav" data-page="bills">₹ My Bills</button>
+<button class="nav" data-page="orders">🍱 Daily Orders</button>
+<button class="nav admin" data-page="pricing">⚙️ Pricing</button>
+</aside>
+<main>
+<section id="dashboard" class="page active"><div class="title"><div><h1>Dashboard</h1><div class="muted">Tiffin overview</div></div></div>
+<div class="cards"><div class="card"><div class="muted">Lunch today</div><div class="metric" id="lunchToday">0</div></div><div class="card"><div class="muted">Dinner today</div><div class="metric" id="dinnerToday">0</div></div><div class="card"><div class="muted">My meals this month</div><div class="metric" id="myMeals">0</div></div><div class="card"><div class="muted">My bill</div><div class="metric" id="myBill">₹0</div></div></div>
+<div class="panel"><h3>How it works</h3><p class="muted">Select your tiffins from the monthly calendar. Bills and Mullick Aunty's daily quantity are calculated automatically.</p></div></section>
+
+<section id="calendar" class="page"><div class="title"><div><h1>My Tiffin Calendar</h1><div class="muted">Select a date to choose meals.</div></div></div>
+<div class="panel"><div class="controls" style="justify-content:space-between;margin-bottom:12px"><button class="btn secondary" onclick="moveMonth(-1)">←</button><b id="month"></b><button class="btn secondary" onclick="moveMonth(1)">→</button></div><div class="calendar" id="cal"></div><div id="editor" style="margin-top:15px"></div></div></section>
+
+<section id="bills" class="page"><div class="title"><div><h1>My Monthly Bill</h1><div class="muted">Automatic total based on selected meals.</div></div><input type="month" id="billMonth" class="select"></div><div class="panel" id="bill"></div></section>
+
+<section id="orders" class="page"><div class="title"><div><h1>Daily Orders</h1><div class="muted">Mullick Aunty can see this page.</div></div><input type="date" id="orderDate" class="select"></div>
+<div class="cards"><div class="card"><div class="muted">Lunch</div><div class="metric" id="lc">0</div></div><div class="card"><div class="muted">Dinner</div><div class="metric" id="dc">0</div></div><div class="card"><div class="muted">Lunch non-veg</div><div class="metric" id="lnv">0</div></div><div class="card"><div class="muted">Dinner non-veg</div><div class="metric" id="dnv">0</div></div></div><div class="panel" id="ordersTable"></div></section>
+
+<section id="pricing" class="page"><div class="title"><div><h1>Pricing</h1><div class="muted">Admin-only pricing.</div></div></div><div class="panel"><div class="controls"><label>Normal ₹<input id="normal" type="number" class="select"></label><label>Non-veg ₹<input id="nonveg" type="number" class="select"></label><label>Lunch-only ₹<input id="lunchOnly" type="number" class="select"></label><button class="btn primary" onclick="savePricing()">Save</button></div></div></section>
+</main></div>
+<script>
+let users=[],prices={},orders={},view=new Date(),current="Miran";
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,"0");
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const monthKey=()=>`${view.getFullYear()}-${pad(view.getMonth()+1)}`;
+const api=async(url,opt)=>{let r=await fetch(url,opt);if(!r.ok)throw Error((await r.json()).error||"Request failed");return r.json()};
+async function init(){users=await api("/api/users");prices=await api("/api/prices");orders=await api("/api/orders");$("user").innerHTML=users.filter(u=>u.role!=="manager").map(u=>`<option>${u.name}</option>`).join("")+`<option>Mullick Aunty</option>`;$("user").onchange=()=>{current=$("user").value;updateRole();renderAll()};$("billMonth").value=monthKey();$("orderDate").value=key(new Date());updateRole();renderAll()}
+function person(){return users.find(u=>u.name===current)}
+function updateRole(){let p=person();$("roleText").textContent=current==="Mullick Aunty"?"Tiffin Manager":p?.role==="admin"?"Admin":"User";document.querySelectorAll(".admin").forEach(x=>x.style.display=p?.role==="admin"?"block":"none");if(current==="Mullick Aunty"){go("orders")}}
+function go(p){document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$(""+p).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===p));renderAll()}
+document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>go(b.dataset.page));
+function get(k,u){return orders[k]?.[u]||{}}
+function allowed(meal){return person()?.meals==="both"||meal==="lunch"}
+function cost(u,meal,kind){let p=users.find(x=>x.name===u);return p?.flexible?(kind==="nonveg"?prices.nonveg:prices.normal):prices.lunchOnly}
+async function setMeal(date,meal,on,kind="normal"){await api("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date,user:current,meal,selected:on,kind})});orders=await api("/api/orders");renderAll();edit(date)}
+function edit(date){if(current==="Mullick Aunty")return;$("editor").innerHTML=`<div class="notice"><b>${new Date(date+"T00:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</b></div>`+["lunch","dinner"].filter(allowed).map(meal=>{let o=get(date,current), on=!!o[meal],kind=o[meal+"Kind"]||"normal", p=person();return `<div class="controls" style="margin:10px 0"><label><input type="checkbox" ${on?"checked":""} onchange="setMeal('${date}','${meal}',this.checked,'${kind}')"> ${meal==="lunch"?"🍱 Lunch":"🌙 Dinner"}</label>${p.flexible?`<select class="select" onchange="setMeal('${date}','${meal}',${on},this.value)"><option value="normal" ${kind==="normal"?"selected":""}>Normal — ₹${prices.normal}</option><option value="nonveg" ${kind==="nonveg"?"selected":""}>Non-veg — ₹${prices.nonveg}</option></select>`:`<span class="notice">₹${prices.lunchOnly}</span>`}</div>`}).join("")}
+function renderCalendar(){let y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();$("month").textContent=view.toLocaleDateString("en-IN",{month:"long",year:"numeric"});let html=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<div class="dow">${x}</div>`).join("");for(let i=0;i<start;i++)html+=`<div></div>`;for(let d=1;d<=days;d++){let dt=new Date(y,m,d),k=key(dt),o=get(k,current);html+=`<div class="day" onclick="edit('${k}')"><b>${d}</b>${o.lunch?`<div class="meal">🍱 Lunch ${o.lunchKind==="nonveg"?"· NV":""}</div>`:""}${o.dinner?`<div class="meal">🌙 Dinner ${o.dinnerKind==="nonveg"?"· NV":""}</div>`:""}</div>`}$("cal").innerHTML=html}
+function moveMonth(n){view.setMonth(view.getMonth()+n);$("billMonth").value=monthKey();renderCalendar()}
+function monthDays(month){let [y,m]=month.split("-").map(Number),a=[],n=new Date(y,m,0).getDate();for(let d=1;d<=n;d++)a.push(`${y}-${pad(m)}-${pad(d)}`);return a}
+function calc(u,month){let total=0,meals=0;monthDays(month).forEach(k=>{let o=get(k,u);for(let meal of ["lunch","dinner"])if(o[meal]){meals++;total+=cost(u,meal,o[meal+"Kind"]||"normal")}});return {total,meals}}
+function renderBill(){if(current==="Mullick Aunty"){$("bill").innerHTML="<p class='muted'>Use Daily Orders to manage daily tiffin quantities.</p>";return}let month=$("billMonth").value||monthKey(),r=calc(current,month);$("bill").innerHTML=`<div class="total">₹${r.total}</div><p class="muted">${r.meals} meals in ${month}</p><table><tr><th>Date</th><th>Lunch</th><th>Dinner</th><th>Total</th></tr>${monthDays(month).map(k=>{let o=get(k,current),l=o.lunch?cost(current,"lunch",o.lunchKind||"normal"):0,d=o.dinner?cost(current,"dinner",o.dinnerKind||"normal"):0;if(!l&&!d)return"";return`<tr><td>${k}</td><td>${l?"₹"+l:"—"}</td><td>${d?"₹"+d:"—"}</td><td>₹${l+d}</td></tr>`}).join("")}</table>`}
+function renderOrders(){let k=$("orderDate").value||key(new Date()),d=orders[k]||{},lc=0,dc=0,lnv=0,dnv=0;let rows=users.filter(u=>u.role!=="manager").map(u=>{let o=d[u.name]||{};if(o.lunch){lc++;if(o.lunchKind==="nonveg")lnv++}if(o.dinner){dc++;if(o.dinnerKind==="nonveg")dnv++}return`<tr><td>${u.name}</td><td>${o.lunch?"Yes"+(o.lunchKind==="nonveg"?" · Non-veg":""):"No"}</td><td>${u.meals==="lunch"?"—":o.dinner?"Yes"+(o.dinnerKind==="nonveg"?" · Non-veg":""):"No"}</td></tr>`}).join("");$("lc").textContent=lc;$("dc").textContent=dc;$("lnv").textContent=lnv;$("dnv").textContent=dnv;$("ordersTable").innerHTML=`<table><tr><th>User</th><th>Lunch</th><th>Dinner</th></tr>${rows}</table>`}
+function renderDashboard(){let k=key(new Date()),d=orders[k]||{},l=0,di=0;users.filter(u=>u.role!=="manager").forEach(u=>{let o=d[u.name]||{};if(o.lunch)l++;if(o.dinner)di++});let r=current==="Mullick Aunty"?{meals:0,total:0}:calc(current,monthKey());$("lunchToday").textContent=l;$("dinnerToday").textContent=di;$("myMeals").textContent=r.meals;$("myBill").textContent="₹"+r.total}
+function renderPricing(){$("normal").value=prices.normal;$("nonveg").value=prices.nonveg;$("lunchOnly").value=prices.lunchOnly}
+async function savePricing(){prices=await api("/api/prices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({normal:$("normal").value,nonveg:$("nonveg").value,lunchOnly:$("lunchOnly").value})});alert("Pricing saved");renderAll()}
+function renderAll(){renderDashboard();renderCalendar();renderBill();renderOrders();renderPricing()}
+$("billMonth").onchange=renderBill;$("orderDate").onchange=renderOrders;init();
+</script></body></html>
